@@ -1,34 +1,35 @@
-# Build stage - Use official uv image for fast dependency installation.
-# Pinned to an exact uv release: the floating python3.12-alpine tag moves
-# underneath the resolver and would change what gets installed between builds.
-FROM ghcr.io/astral-sh/uv:0.13.13-python3.12-alpine@sha256:759973db04888b33bd504f59f4303938baad39689a7591348d15ec3da1f3bbda AS builder
+# One literal decides the interpreter for both stages. It stays spelled out
+# rather than coming from an ARG because the shared CI workflow greps the FROM
+# lines for a version and would otherwise read back the unexpanded variable.
+# 3.14 and not newer: pillow 11, which moviepy pins, has no wheel past it. The
+# Alpine release is spelled out too, since it decides the ffmpeg major version.
+FROM python:3.14-alpine3.24@sha256:7b597db30a536e6b47356692e0f693f55560653c21f04c610611ed80e02911b2 AS base
 
-# Install build dependencies
-RUN apk add --no-cache \
-    gcc \
-    musl-dev \
-    python3-dev \
-    ffmpeg
+# Build stage - Alpine with uv for fast dependency installation
+FROM base AS builder
 
-# Set working directory
+# Pinned: a floating tag here would change the resolver between builds.
+COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /bin/uv
+
 WORKDIR /app
 
-# Copy project files. uv.lock, not just pyproject.toml: installing from the
-# loose ranges in pyproject resolves whatever is newest at build time, so the
-# image would not contain the versions CI tested against with --locked.
+# uv.lock, not just pyproject.toml: installing from the loose ranges in
+# pyproject resolves whatever is newest at build time, so the image would not
+# contain the versions CI tested against with --locked.
 COPY pyproject.toml uv.lock ./
-COPY timelapse_downloader.py .
 
 ENV UV_PROJECT_ENVIRONMENT=/venv \
+    UV_PYTHON=/usr/local/bin/python3 \
+    UV_PYTHON_DOWNLOADS=never \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1
 
 # --no-install-project skips building the script's own wheel, which is what
-# makes it safe to copy only the files above.
+# makes it safe to copy only the two files above.
 RUN uv sync --locked --no-dev --no-install-project
 
-# Runtime stage - same pinned image as the builder, for a matching Python build
-FROM ghcr.io/astral-sh/uv:0.13.13-python3.12-alpine@sha256:759973db04888b33bd504f59f4303938baad39689a7591348d15ec3da1f3bbda
+# Runtime stage
+FROM base
 
 # apk upgrade first: the digest-pinned base can lag Alpine package fixes, and
 # upgrading at build picks them up without waiting for a base-image rebuild.
@@ -42,7 +43,7 @@ WORKDIR /app
 
 # Copy virtual environment and application from builder
 COPY --from=builder /venv /venv
-COPY --from=builder /app/timelapse_downloader.py /app/
+COPY timelapse_downloader.py /app/
 
 # Set environment path
 ENV PATH="/venv/bin:$PATH"

@@ -8,4 +8,4 @@
 - package:
     name: pillow
     type: python
-    location: "/venv/lib/python3.12/site-packages/pillow-*.dist-info/*"
+    location: "/venv/lib/python3.14/site-packages/pillow-*.dist-info/*"
