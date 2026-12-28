@@ -3,7 +3,7 @@
 # lines for a version and would otherwise read back the unexpanded variable.
 # 3.14 and not newer: pillow 11, which moviepy pins, has no wheel past it. The
 # Alpine release is spelled out too, since it decides the ffmpeg major version.
-FROM python:3.14-alpine3.24@sha256:7b597db30a536e6b47356692e0f693f55560653c21f04c610611ed80e02911b2 AS base
+FROM python:3.14-alpine3.24@sha256:648478d95d4e8bc6962522ad90027fbef3ffce2cfe17f964138dfab8f2c5b6c7 AS base
 
 # Build stage - Alpine with uv for fast dependency installation
 FROM base AS builder
