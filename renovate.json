@@ -1,4 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>mac-lucky/actions-shared-workflows"]
+  "extends": ["github>mac-lucky/actions-shared-workflows"],
+  "packageRules": [
+    {
+      "description": "moviepy 2.2.1 requires pillow <12 and pillow 11.3.0 has no cp315 wheel, so uv builds it from source and fails without the jpeg headers. Lift once moviepy accepts a pillow with cp315 wheels.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["python"],
+      "allowedVersions": "<3.15"
+    }
+  ]
 }
